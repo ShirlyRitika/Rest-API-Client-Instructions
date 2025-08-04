@@ -1,0 +1,61 @@
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.Scanner;
+
+public class WeatherClientSimple {
+    private static final String BASE_URL = "https://api.openweathermap.org/data/2.5/weather";
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        System.out.print("🔑 Enter your OpenWeatherMap API key: ");
+        String apiKey = scanner.nextLine().trim();
+        System.out.print("🏙️ Enter city name: ");
+        String city = scanner.nextLine().trim();
+        fetchWeatherData(city, apiKey);
+        scanner.close();
+    }
+    public static void fetchWeatherData(String city, String apiKey) {
+        try {
+            String urlString = BASE_URL + "?q=" + city + "&appid=" + apiKey + "&units=metric";
+            URL url = new URL(urlString);
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("GET");
+            int status = conn.getResponseCode();
+            if (status != 200) {
+                System.out.println("❌ Failed to fetch weather data. HTTP code: " + status);
+                return;
+            }
+            BufferedReader in = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+            String inputLine;
+            StringBuilder jsonResponse = new StringBuilder();
+
+            while ((inputLine = in.readLine()) != null) {
+                jsonResponse.append(inputLine);
+            }
+            in.close();
+            parseWeatherJson(jsonResponse.toString());
+
+        } catch (Exception e) {
+            System.out.println("❌ Error: " + e.getMessage());
+        }
+    }
+    public static void parseWeatherJson(String json) {
+        String cityName = extractValue(json, "\"name\":\"", "\"");
+        String temp = extractValue(json, "\"temp\":", ",");
+        String humidity = extractValue(json, "\"humidity\":", "}");
+        String description = extractValue(json, "\"description\":\"", "\"");
+        System.out.println("\n🌍 Weather Info for " + cityName);
+        System.out.println("---------------------------");
+        System.out.println("Temperature: " + temp + "°C");
+        System.out.println("Humidity   : " + humidity + "%");
+        System.out.println("Condition  : " + description);
+    }
+    public static String extractValue(String json, String keyStart, String keyEnd) {
+        int start = json.indexOf(keyStart);
+        if (start == -1) return "N/A";
+        start += keyStart.length();
+        int end = json.indexOf(keyEnd, start);
+        if (end == -1) return json.substring(start).trim();
+        return json.substring(start, end).trim();
+    }
